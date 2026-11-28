@@ -16,7 +16,9 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
+import webbrowser
 
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -189,6 +191,11 @@ def user_json(row):
 @app.get("/")
 def index():
     return send_from_directory(BASE, "index.html")
+
+
+@app.get("/login")
+def login_page():
+    return send_from_directory(os.path.join(BASE, "login"), "index.html")
 
 
 @app.get("/api/state")
@@ -536,5 +543,8 @@ def read_share(token):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
-    print("Shivam Solar dashboard -> http://localhost:%d" % port)
+    url = "http://localhost:%d/login" % port
+    print("Shivam Solar dashboard -> %s" % url)
+    # Open the browser only after the server has had a moment to bind.
+    threading.Timer(2.0, lambda: webbrowser.open(url)).start()
     app.run(host="0.0.0.0", port=port, debug=False)

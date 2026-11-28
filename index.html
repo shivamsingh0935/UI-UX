@@ -2850,9 +2850,11 @@ function restoreAuth(){
       if (before !== after){ applySettings(); router(); }
     } else if (j.__status === 401){
       setSession(null, '');
-      toast('Session expired — sign in again', 'err');
-      if (opsRoute === '/my-data' || opsRoute === '/accounts') location.hash = '#/login';
-      else router();
+      if ((location.protocol === 'http:' || location.protocol === 'https:') && location.hash.indexOf('#/share/') !== 0){
+        location.replace('/login');
+      } else {
+        router();
+      }
     }
   }).catch(function(){});
   return opsSession;
@@ -5303,8 +5305,13 @@ function opsSignOut(){
   function done(){
     setSession(null, '');
     toast('Signed out');
-    if (location.hash === '#/login') renderOps('/login');
-    else location.hash = '#/login';
+    if (location.protocol === 'http:' || location.protocol === 'https:'){
+      location.replace('/login');
+    } else if (location.hash === '#/login'){
+      renderOps('/login');
+    } else {
+      location.hash = '#/login';
+    }
   }
   if (authToken){
     apiAuth('/api/auth/logout', { method:'POST' }).then(done).catch(done);
@@ -5856,13 +5863,19 @@ document.addEventListener('submit', function(e){
 window.addEventListener('hashchange', router);
 
 /* ---------------- boot ---------------- */
-restoreAuth();
-renderAll();
-buildSiteSelect();
-probeServer();
-window.addEventListener('beforeunload', function(){
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
-});
+var sharePage = location.hash.indexOf('#/share/') === 0;
+var servedByApp = location.protocol === 'http:' || location.protocol === 'https:';
+if (servedByApp && !sharePage && !readAuthCache()){
+  location.replace('/login');
+} else {
+  restoreAuth();
+  renderAll();
+  buildSiteSelect();
+  probeServer();
+  window.addEventListener('beforeunload', function(){
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+  });
+}
 })();
 </script>
 </body>
